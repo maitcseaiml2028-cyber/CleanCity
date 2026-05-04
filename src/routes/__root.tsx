@@ -35,8 +35,6 @@ export const Route = createRootRoute({
       { property: "og:title", content: "CleanCity — Smart Waste Management" },
       { property: "og:description", content: "Report waste issues, track resolutions, and keep your city clean." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createComplaint } from "@/lib/complaints";
 import { Camera, Loader2, Upload, CheckCircle2, AlertCircle } from "lucide-react";
 
@@ -18,6 +18,64 @@ function UploadPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpValue, setOtpValue] = useState("");
+  const [lat, setLat] = useState<number | null>(null);
+  const [lng, setLng] = useState<number | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
+  const [fetchingLocation, setFetchingLocation] = useState(false);
+
+  async function fetchAddress(latitude: number, longitude: number) {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.display_name) {
+          setAddress(data.display_name);
+          return;
+        }
+      }
+      setAddress(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+    } catch {
+      setAddress(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+    }
+  }
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLat(pos.coords.latitude);
+          setLng(pos.coords.longitude);
+          fetchAddress(pos.coords.latitude, pos.coords.longitude);
+        },
+        (err) => {
+          console.warn("[Geolocation] Unavailable:", err.message);
+        }
+      );
+    }
+  }, []);
+
+  function handleFetchLocation() {
+    if (typeof window !== "undefined" && navigator.geolocation) {
+      setFetchingLocation(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLat(pos.coords.latitude);
+          setLng(pos.coords.longitude);
+          fetchAddress(pos.coords.latitude, pos.coords.longitude);
+          setFetchingLocation(false);
+        },
+        (err) => {
+          setError(`Location error: ${err.message}`);
+          setFetchingLocation(false);
+        },
+        { enableHighAccuracy: true }
+      );
+    } else {
+      setError("Geolocation is not supported by your browser.");
+    }
+  }
 
   function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -34,14 +92,25 @@ function UploadPage() {
     if (!file) return setError("Please attach a photo of the issue.");
     if (!description.trim() || description.length > 500) return setError("Description is required (max 500 chars).");
     if (!/^[+0-9\s-]{7,20}$/.test(phone)) return setError("Enter a valid phone number.");
+    if (!lat || !lng) return setError("Your current location is required. Please click 'Fetch Location' to retrieve your real GPS coordinates.");
+    setOtpSent(true);
+  }
+
+  async function verifyAndSubmit() {
+    setError(null);
+    if (otpValue !== "1234") {
+      return setError("Invalid OTP. For testing, please use 1234");
+    }
     setLoading(true);
     try {
-      await createComplaint({ description: description.trim(), phone: phone.trim(), image: file });
+      await createComplaint({ description: description.trim(), phone: phone.trim(), image: file!, latitude: lat, longitude: lng, address: address });
       setSuccess(true);
       setTimeout(() => nav({ to: "/check", search: { phone } as never }), 1200);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -100,6 +169,35 @@ function UploadPage() {
             <p className="text-xs text-muted-foreground mt-1.5">We'll use this to identify your complaints. No login needed.</p>
           </div>
 
+          <div className="p-4 bg-muted border border-border rounded-xl space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-foreground">Current Location</span>
+              <button
+                type="button"
+                onClick={handleFetchLocation}
+                disabled={fetchingLocation}
+                className="px-3 py-1.5 bg-background border border-border hover:bg-accent hover:text-accent-foreground text-xs font-bold rounded-xl transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 shrink-0"
+              >
+                {fetchingLocation ? "Fetching..." : "📍 Fetch Location"}
+              </button>
+            </div>
+            {lat && lng ? (
+              <div className="space-y-2">
+                {address && (
+                  <div className="text-sm font-semibold text-foreground flex items-start gap-1">
+                    <span className="text-primary select-none mt-0.5">📍</span>
+                    <span>{address}</span>
+                  </div>
+                )}
+                <div className="text-xs font-mono leading-relaxed bg-primary/5 p-2 rounded-lg border border-primary/20 select-all">
+                  Coordinates: {lat.toFixed(6)}, {lng.toFixed(6)}
+                </div>
+              </div>
+            ) : (
+              <div className="text-xs text-muted-foreground">Location not detected yet. Click the button above to add it.</div>
+            )}
+          </div>
+
           {error && (
             <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-[oklch(0.45_0.2_25)]">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
@@ -111,13 +209,38 @@ function UploadPage() {
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={loading || success}
-            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold shadow-[var(--shadow-elegant)] hover:shadow-[var(--shadow-glow)] disabled:opacity-60 disabled:cursor-not-allowed transition-all"
-          >
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Submitting...</> : <><Upload className="w-4 h-4" /> Submit Complaint</>}
-          </button>
+          {otpSent ? (
+            <div className="space-y-4 border border-primary/20 bg-primary/5 p-4 rounded-xl animate-in fade-in">
+              <div>
+                <label className="block text-sm font-semibold text-foreground mb-1">Enter OTP sent to your phone</label>
+                <input
+                  type="text"
+                  maxLength={4}
+                  value={otpValue}
+                  onChange={(e) => setOtpValue(e.target.value)}
+                  placeholder="1234"
+                  className="w-full px-4 py-3 text-center text-xl font-bold tracking-widest rounded-xl bg-background border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                />
+                <p className="text-xs text-muted-foreground mt-1 text-center">For testing, enter 1234</p>
+              </div>
+              <button
+                type="button"
+                onClick={verifyAndSubmit}
+                disabled={loading}
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold shadow-[var(--shadow-elegant)] hover:shadow-[var(--shadow-glow)] disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+              >
+                {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Submitting...</> : <><CheckCircle2 className="w-4 h-4" /> Verify OTP & Submit</>}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="submit"
+              disabled={loading || success}
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold shadow-[var(--shadow-elegant)] hover:shadow-[var(--shadow-glow)] disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+            >
+              <Upload className="w-4 h-4" /> Send OTP & Submit
+            </button>
+          )}
         </form>
       </div>
     </div>

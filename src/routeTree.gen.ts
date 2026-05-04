@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkerRouteImport } from './routes/worker'
 import { Route as UploadRouteImport } from './routes/upload'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CheckRouteImport } from './routes/check'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
@@ -23,6 +25,16 @@ const WorkerRoute = WorkerRouteImport.update({
 const UploadRoute = UploadRouteImport.update({
   id: '/upload',
   path: '/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckRoute = CheckRouteImport.update({
@@ -45,6 +57,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/check': typeof CheckRoute
+  '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
   '/upload': typeof UploadRoute
   '/worker': typeof WorkerRoute
 }
@@ -52,6 +66,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/check': typeof CheckRoute
+  '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
   '/upload': typeof UploadRoute
   '/worker': typeof WorkerRoute
 }
@@ -60,21 +76,47 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/check': typeof CheckRoute
+  '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
   '/upload': typeof UploadRoute
   '/worker': typeof WorkerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/check' | '/upload' | '/worker'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/check'
+    | '/dashboard'
+    | '/login'
+    | '/upload'
+    | '/worker'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/check' | '/upload' | '/worker'
-  id: '__root__' | '/' | '/admin' | '/check' | '/upload' | '/worker'
+  to:
+    | '/'
+    | '/admin'
+    | '/check'
+    | '/dashboard'
+    | '/login'
+    | '/upload'
+    | '/worker'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/check'
+    | '/dashboard'
+    | '/login'
+    | '/upload'
+    | '/worker'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CheckRoute: typeof CheckRoute
+  DashboardRoute: typeof DashboardRoute
+  LoginRoute: typeof LoginRoute
   UploadRoute: typeof UploadRoute
   WorkerRoute: typeof WorkerRoute
 }
@@ -93,6 +135,20 @@ declare module '@tanstack/react-router' {
       path: '/upload'
       fullPath: '/upload'
       preLoaderRoute: typeof UploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/check': {
@@ -123,9 +179,20 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CheckRoute: CheckRoute,
+  DashboardRoute: DashboardRoute,
+  LoginRoute: LoginRoute,
   UploadRoute: UploadRoute,
   WorkerRoute: WorkerRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

@@ -1,15 +1,16 @@
-import { Link } from "@tanstack/react-router";
-import { Recycle } from "lucide-react";
-
-const navItems = [
-  { to: "/", label: "Home" },
-  { to: "/upload", label: "Report Issue" },
-  { to: "/check", label: "My Complaints" },
-  { to: "/admin", label: "Admin" },
-  { to: "/worker", label: "Worker" },
-] as const;
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Recycle, LogOut, User } from "lucide-react";
+import { getCurrentUser, logout } from "@/lib/complaints";
 
 export function Header() {
+  const navigate = useNavigate();
+  const user = getCurrentUser();
+
+  function handleLogout() {
+    logout();
+    navigate({ to: "/" });
+  }
+
   return (
     <header className="sticky top-0 z-40 backdrop-blur-lg bg-background/80 border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -22,24 +23,94 @@ export function Header() {
             <div className="text-[10px] text-muted-foreground -mt-0.5 uppercase tracking-wider">Smart Waste</div>
           </div>
         </Link>
+        
         <nav className="hidden md:flex items-center gap-1">
-          {navItems.map((n) => (
+          <Link
+            to="/"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            activeProps={{ className: "px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-accent" }}
+          >
+            Home
+          </Link>
+
+          {!user && (
+            <>
+              <Link
+                to="/upload"
+                className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                activeProps={{ className: "px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-accent" }}
+              >
+                Report Issue
+              </Link>
+              <Link
+                to="/check"
+                className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                activeProps={{ className: "px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-accent" }}
+              >
+                My Complaints
+              </Link>
+              <Link
+                to="/login"
+                className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                activeProps={{ className: "px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-accent" }}
+              >
+                Sign In
+              </Link>
+            </>
+          )}
+
+          {user && user.role === "admin" && (
+            <>
+              <Link
+                to="/admin"
+                className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                activeProps={{ className: "px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-accent" }}
+              >
+                Admin Dashboard
+              </Link>
+              <Link
+                to="/dashboard"
+                className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                activeProps={{ className: "px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-accent" }}
+              >
+                Analytics
+              </Link>
+            </>
+          )}
+
+          {user && user.role === "worker" && (
             <Link
-              key={n.to}
-              to={n.to}
+              to="/worker"
               className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               activeProps={{ className: "px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-accent" }}
             >
-              {n.label}
+              Worker Panel
             </Link>
-          ))}
+          )}
         </nav>
-        <Link
-          to="/upload"
-          className="md:hidden inline-flex items-center justify-center px-3 py-2 rounded-lg text-sm font-semibold bg-primary text-primary-foreground"
-        >
-          Report
-        </Link>
+
+        <div className="flex items-center gap-3">
+          {user ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-accent border border-border text-foreground">
+                <User className="w-3.5 h-3.5 text-primary" /> {user.email}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-accent transition-all"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Logout
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elegant)] hover:-translate-y-0.5 transition-all"
+            >
+              Portal Login
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );
