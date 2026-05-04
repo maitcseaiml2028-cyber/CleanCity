@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      complaints: {
+        Row: {
+          after_image_url: string | null
+          created_at: string
+          description: string
+          id: string
+          image_url: string
+          phone: string
+          priority: string
+          reject_reason: string | null
+          status: Database["public"]["Enums"]["complaint_status"]
+          updated_at: string
+        }
+        Insert: {
+          after_image_url?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          image_url: string
+          phone: string
+          priority?: string
+          reject_reason?: string | null
+          status?: Database["public"]["Enums"]["complaint_status"]
+          updated_at?: string
+        }
+        Update: {
+          after_image_url?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string
+          phone?: string
+          priority?: string
+          reject_reason?: string | null
+          status?: Database["public"]["Enums"]["complaint_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +61,14 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      complaint_status:
+        | "pending"
+        | "assigned"
+        | "in_progress"
+        | "waiting_approval"
+        | "resolved"
+        | "rejected"
+        | "reopened"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +195,16 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      complaint_status: [
+        "pending",
+        "assigned",
+        "in_progress",
+        "waiting_approval",
+        "resolved",
+        "rejected",
+        "reopened",
+      ],
+    },
   },
 } as const
